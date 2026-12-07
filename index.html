@@ -754,17 +754,8 @@
         else{field.focus();field.select();field.setSelectionRange(0,number.length);}
       });
       overlay.querySelector('[data-dial]').addEventListener('click',()=>{
-        const url=new URL('/call.html',location.origin);
-        url.searchParams.set('service',id);
-        try{
-          if(tg?.initData && typeof tg.openLink==='function'){
-            tg.openLink(url.href);
-          }else{
-            window.location.href='tel:'+number;
-          }
-        }catch{
-          overlay.querySelector('[data-dial-note]').hidden=false;
-        }
+        try{window.open('tel:'+number,'_blank');}catch{}
+        overlay.querySelector('[data-dial-note]').hidden=false;
       });
       overlay.querySelector('[data-close]').addEventListener('click',()=>overlay.remove());
       overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});

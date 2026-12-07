@@ -616,6 +616,18 @@
       return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Активна зараз</span>`;
     }
 
+    function repeatPass(id) {
+      if(!authorized||!resident)return;
+      const p=getPasses().find(item=>item.id===id);if(!p)return;
+      switchTab('passes');
+      const field=$('car-plate');field.value=p.plate;formatPlate(field);
+      $('driver-phone').value=p.driverPhone||'';
+      $('pass-kind').value=p.kind==='delivery'?'delivery':'guest';
+      setQuickDate(0);selectSlotType('full_day');
+      field.scrollIntoView({behavior:'smooth',block:'center'});
+      showToast('Дані заповнено. Оберіть дату та час нової перепустки.');
+      tg?.HapticFeedback?.selectionChanged();
+    }
     function renderPasses() {
       const passes = getPasses();
       const listEl = document.getElementById('passes-list');
@@ -642,9 +654,9 @@
           <div class="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-3.5 shadow-sm transition ${isCancelled ? 'opacity-60' : ''}">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-extrabold text-xs tracking-wider shrink-0">
-                  ${escapeHTML(p.plate)}
-                </span>
+                <button type="button" onclick="repeatPass('${p.id}')" aria-label="Повторити перепустку" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-extrabold text-xs tracking-wider shrink-0 flex items-center gap-1.5 hover:border-sky-500 active:scale-95 transition">
+                  ${escapeHTML(p.plate)} <i data-lucide="repeat-2" class="w-3.5 h-3.5 text-sky-500"></i>
+                </button>
                 ${statusBadge}
               </div>
               <span class="text-[10px] text-slate-400 shrink-0">${escapeHTML(p.createdAt)}</span>

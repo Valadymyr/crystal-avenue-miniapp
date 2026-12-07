@@ -14,7 +14,7 @@ function spreadsheet(){const id=PropertiesService.getScriptProperties().getPrope
 function styleHeader(sh,headers){sh.getRange(1,1,1,headers.length).setValues([headers]).setBackground('#183e34').setFontColor('#ffffff').setFontWeight('bold').setWrap(true);sh.setFrozenRows(1);}
 function master(ss){const sh=ss.getSheetByName('Перепустки')||ss.insertSheet('Перепустки');if(sh.getLastRow()===0)styleHeader(sh,HEADERS);if(sh.getRange(1,1).getValue()!=='ID')throw Error('Unexpected master header');return sh;}
 function rowsOf(sh){return sh.getLastRow()>1?sh.getRange(2,1,sh.getLastRow()-1,13).getValues():[];}
-function formula(row,offset){const a=offset?'L':'K',b=offset?'M':'L',c=offset?'N':'M';return '=IF('+c+row+'<>"","Скасовано",IF('+b+row+'<=NOW(),"Завершено",IF('+a+row+'>NOW(),"Очікує","Активна")))';}
+function formula(row,offset){const a=offset?'L':'K',b=offset?'M':'L',c=offset?'N':'M';return '=IF('+c+row+'<>"";"Скасовано";IF('+b+row+'<=NOW();"Завершено";IF('+a+row+'>NOW();"Очікує";"Активна")))';}
 function upsert(sh,passes){
  const addresses=['','Оксамитова 9-А','Оксамитова 11-А','Кришталева 1-А','Кришталева 1','Кришталева 1-Б'];
  const ids=new Map(rowsOf(sh).map((r,i)=>[String(r[0]),i+2]));
@@ -63,6 +63,7 @@ function writeView(ss,name,rows,archive,today){
  return sh;
 }
 function rebuildCalendar(ss,sh){
+ const count=sh.getLastRow()-1;if(count>0)sh.getRange(2,14,count,1).setFormulas(Array.from({length:count},(_,i)=>[formula(i+2,0)]));
  const today=dayKey(new Date()),month=today.slice(0,7),groups=new Map();
  groups.set(displayDay(today),[]);groups.set(displayDay(nextDay(today)),[]);
  for(const r of rowsOf(sh)){

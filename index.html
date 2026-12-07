@@ -742,7 +742,7 @@
       const overlay=document.createElement('div');
       overlay.id='contact-number-dialog';
       overlay.className='fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-5';
-      overlay.innerHTML='<div role="dialog" aria-modal="true" class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 shadow-xl space-y-3"><h3 class="text-base font-bold">'+escapeHTML(item.title)+'</h3><p class="text-xs text-slate-500 dark:text-slate-400">Якщо Telegram не відкриває телефон, скопіюйте номер або затисніть його для ручного копіювання.</p><input aria-label="Номер телефону" readonly class="w-full rounded-xl p-3 text-base font-bold bg-slate-100 dark:bg-slate-800 select-text" value="'+number+'"><button type="button" data-dial class="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">Зателефонувати</button><p data-dial-note hidden class="text-xs text-slate-400">Якщо набір не відкрився, скопіюйте номер та вставте його у застосунок «Телефон».</p><button type="button" data-copy class="w-full py-3 rounded-xl bg-sky-600 text-white text-sm font-bold">Скопіювати номер</button><button type="button" data-close class="w-full py-2 text-sm text-slate-500 dark:text-slate-400">Закрити</button></div>';
+      overlay.innerHTML='<div role="dialog" aria-modal="true" class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 shadow-xl space-y-3"><h3 class="text-base font-bold">'+escapeHTML(item.title)+'</h3><p class="text-xs text-slate-500 dark:text-slate-400">Натисніть «Зателефонувати» або скопіюйте номер.</p><input aria-label="Номер телефону" readonly class="w-full rounded-xl p-3 text-base font-bold bg-slate-100 dark:bg-slate-800 select-text" value="'+number+'"><button type="button" data-dial class="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">Зателефонувати</button><p data-dial-note hidden class="text-xs text-slate-400">Не вдалося відкрити дзвінок. Скопіюйте номер та вставте його у застосунок «Телефон».</p><button type="button" data-copy class="w-full py-3 rounded-xl bg-sky-600 text-white text-sm font-bold">Скопіювати номер</button><button type="button" data-close class="w-full py-2 text-sm text-slate-500 dark:text-slate-400">Закрити</button></div>';
       document.body.appendChild(overlay);
       const field=overlay.querySelector('input');
       field.style.userSelect='text';field.style.webkitUserSelect='text';
@@ -754,8 +754,17 @@
         else{field.focus();field.select();field.setSelectionRange(0,number.length);}
       });
       overlay.querySelector('[data-dial]').addEventListener('click',()=>{
-        overlay.querySelector('[data-dial-note]').hidden=false;
-        try{window.location.href='tel:'+number;}catch{}
+        const url=new URL('/call.html',location.origin);
+        url.searchParams.set('service',id);
+        try{
+          if(tg?.initData && typeof tg.openLink==='function'){
+            tg.openLink(url.href);
+          }else{
+            window.location.href='tel:'+number;
+          }
+        }catch{
+          overlay.querySelector('[data-dial-note]').hidden=false;
+        }
       });
       overlay.querySelector('[data-close]').addEventListener('click',()=>overlay.remove());
       overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});

@@ -1,19 +1,733 @@
-<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crystal Avenue</title><script src="https://telegram.org/js/telegram-web-app.js"></script><style> *{box-sizing:border-box}body{font:16px system-ui;background:#f3f5f2;color:#18352e;margin:0}main{max-width:480px;margin:auto;padding:22px}section{background:white;border-radius:18px;padding:20px;margin:16px 0}h1{letter-spacing:2px;font-size:23px}label{display:block;margin:12px 0}input,select,button{font:inherit;width:100%;padding:12px;border:1px solid #ccd5cf;border-radius:10px;margin-top:5px}button{background:#183e34;color:white;border:0;cursor:pointer}button:disabled{opacity:.5}small{color:#64756e} [hidden]{display:none!important}article{border-bottom:1px solid #ddd;padding:12px 0}</style></head><body><main><h1>CRYSTAL AVENUE</h1><small>Тестовий простір мешканця</small><p id="status" role="status">Перевірка Telegram…</p><section id="profile" hidden><h2>Мій профіль</h2><form id="pf"><label>Ім’я та прізвище<input name="full_name" required maxlength="150"></label><label>Телефон<input name="phone" type="tel" placeholder="+380..." required pattern="\+[0-9]{9,15}"></label><label>Черга<select name="phase"><option value="1">1 — Оксамитова 9-А</option><option value="2">2 — Оксамитова 11-А</option><option value="3">3 — Кришталева 1-А</option><option value="4">4 — Кришталева 1</option><option value="5">5 — Кришталева 1-Б</option></select></label><label>Квартира<input name="apartment" required maxlength="30"></label><label>Паркомісце (необов’язково)<input name="parking_space" maxlength="30"></label><button>Зберегти профіль</button></form></section><section id="booking" hidden><h2>Нова перепустка</h2><form id="bf"><label>Тип<select name="kind"><option value="guest">Гість</option><option value="delivery">Доставка</option></select></label><label>Номер авто<input name="plate" required maxlength="20" placeholder="AA1234BB" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase"></label><label>Дійсна з (Київ)<input name="valid_from" type="datetime-local" required></label><label>Дійсна до (Київ)<input name="valid_until" type="datetime-local" required></label><label>Телефон водія (необов’язково)<input name="driver_phone" type="tel"></label><button>Створити перепустку</button></form><small>Тестовий режим: передача охороні ще не підключена.</small></section><section id="history" hidden><h2>Мої перепустки</h2><div id="list"></div></section></main><script>
-const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();const $=id=>document.getElementById(id);const status=$('status');const endpoint='https://hnxdhiyntywztlvtakgp.supabase.co/functions/v1/resident-api';
-const errors={invalid_telegram_auth:'Відкрийте застосунок через Telegram або перезапустіть його.',not_group_member:'Доступ лише для учасників групи ЖК.',invalid_profile:'Перевірте дані профілю.',invalid_pass:'Перевірте номер авто та термін дії.',telegram_unavailable:'Telegram тимчасово недоступний.'};
-async function api(action,extra={}){const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,initData:tg?.initData,...extra})});const d=await r.json();if(!r.ok)throw Error(errors[d.error]||'Помилка сервера. Спробуйте пізніше.');return d}
-function normalizePlate(value){const map={'А':'A','В':'B','Е':'E','І':'I','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','Х':'X'};return value.toUpperCase().replace(/[АВЕІКМНОРСТХ]/g,ch=>map[ch]).replace(/\s/g,'');}
-const plateInput=$('bf').elements.namedItem('plate');
-plateInput.addEventListener('input',()=>{const pos=plateInput.selectionStart;const before=plateInput.value;const normalized=normalizePlate(before);if(before!==normalized){plateInput.value=normalized;if(pos!==null){const next=normalizePlate(before.slice(0,pos)).length;plateInput.setSelectionRange(next,next);}}});
-function showError(e){status.textContent=e.message}
-function fill(p){for(const [k,v] of Object.entries(p||{})){if($('pf').elements.namedItem(k))$('pf').elements.namedItem(k).value=v??''}}
-function kyivParts(d){return Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]))}
-function kyivISO(s){const target=Date.parse(s+'Z');let t=target;for(let i=0;i<3;i++){const p=kyivParts(new Date(t));t+=target-Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+'Z')}return new Date(t).toISOString()}
-function format(d){return new Date(d).toLocaleString('uk-UA',{timeZone:'Europe/Kyiv'})}
-async function history(){const d=await api('my_passes');$('list').replaceChildren();for(const p of d.passes){const a=document.createElement('article');const title=document.createElement('strong');title.textContent=p.plate;const info=document.createElement('p');info.textContent=format(p.valid_from)+' — '+format(p.valid_until)+' · '+(p.cancelled_at?'Скасовано':Date.parse(p.valid_until)<=Date.now()?'Завершено':Date.parse(p.valid_from)>Date.now()?'Очікує':'Активна')+' · '+(p.sheet_synced_at?'Передано':'Не передано');a.append(title,info);if(!p.cancelled_at&&Date.parse(p.valid_until)>Date.now()){const b=document.createElement('button');b.textContent='Скасувати';b.onclick=async()=>{b.disabled=true;try{await api('cancel_pass',{id:p.id});await history()}catch(e){showError(e);b.disabled=false}};a.append(b)}$('list').append(a)}}
-async function ready(){ $('booking').hidden=false;$('history').hidden=false;await history()}
-function submit(form,fn){form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{await fn(Object.fromEntries(new FormData(form)));}catch(e){showError(e)}finally{b.disabled=false}}}
-submit($('pf'),async p=>{await api('register',{profile:p});status.textContent='Профіль збережено';await ready()});
-submit($('bf'),async p=>{p.plate=normalizePlate(p.plate);p.valid_from=kyivISO(p.valid_from);p.valid_until=kyivISO(p.valid_until);await api('create_pass',{pass:p});status.textContent='Перепустку збережено в базі. Передача охороні ще не підключена.';$('bf').reset();await history()});
-(async()=>{try{if(!tg?.initData)throw Error('Відкрийте Mini App через Telegram-бота.');const d=await api('verify');status.textContent='Членство у групі підтверджено';$('profile').hidden=false;fill(d.profile||{full_name:d.name});if(d.profile)await ready()}catch(e){showError(e)}})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ЖК Crystal Avenue — Система мешканця</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 12px));
+    }
+
+    .safe-bottom-bar {
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 12px));
+    }
+
+    .ua-plate-input {
+      letter-spacing: 0.1em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="date"],
+    input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 42px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Спливаюче сповіщення (Toast) -->
+  <div id="toast" class="fixed top-3 left-3 right-3 z-50 mx-auto max-w-md pointer-events-none transform -translate-y-24 opacity-0 transition-all duration-300">
+    <div class="bg-slate-900/95 dark:bg-slate-800/95 text-white px-3.5 py-2.5 rounded-2xl shadow-xl border border-slate-700/80 flex items-center gap-2.5 text-xs font-medium backdrop-blur-md">
+      <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+      <span id="toast-message" class="leading-snug">Повідомлення</span>
+    </div>
+  </div>
+
+  <!-- 1. КОМПАКТНА ЛИПКА ШАПКА -->
+  <header class="sticky top-0 z-30 w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <div class="w-full max-w-md mx-auto flex items-center justify-between gap-2 px-4 py-3">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="gem" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h1 class="text-sm font-extrabold leading-tight tracking-tight truncate">ЖК Crystal Avenue</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="truncate">Система мешканця • MVP</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        
+        <button type="button" onclick="toggleTheme()" title="Змінити тему" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center transition active:scale-95">
+          <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ОСНОВНИЙ КОНТЕЙНЕР -->
+  <main class="w-full max-w-md mx-auto px-3.5 pt-3.5 space-y-3.5">
+
+    <!-- 2. КАРТКА ПРОФІЛЮ МЕШКАНЦЯ -->
+    <section id="verification-card" class="w-full rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm">
+      <div id="unverified-state" class="w-full space-y-3">
+        <div class="flex items-start gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="text-sm font-bold leading-snug">Підтвердіть профіль мешканця</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+              Для замовлення перепусток на пост охорони вкажіть чергу, квартиру та підтвердіть телефон.
+            </p>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <div><label for="reg-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Ім’я та прізвище</label><input id="reg-name" maxlength="150" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm" /></div>
+          <div>
+            <label for="reg-queue" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              Черга / Будинок
+            </label>
+            <select id="reg-queue" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="1 черга — Оксамитова 9-А">1 черга — Оксамитова 9-А</option>
+              <option value="2 черга — Оксамитова 11-А">2 черга — Оксамитова 11-А</option>
+              <option value="3 черга — Кришталева 1-А">3 черга — Кришталева 1-А</option>
+              <option value="4 черга — Кришталева 1">4 черга — Кришталева 1</option>
+              <option value="5 черга — Кришталева 1-Б">5 черга — Кришталева 1-Б</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="reg-apt" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              № Квартири
+            </label>
+            <input id="reg-apt" type="text" placeholder="Напр. 142" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+
+          <div>
+            <label for="reg-parking" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Паркомісце (необов’язково)</label><input id="reg-parking" maxlength="30" placeholder="Напр. 18" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm mb-2.5" />
+            <label for="reg-phone" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              Ваш номер телефону
+            </label>
+            <button type="button" onclick="requestTgContact()" class="w-full mb-2 py-2.5 px-3 rounded-xl bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/30 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-center gap-2 transition active:scale-[0.99]">
+              <i data-lucide="smartphone" class="w-4 h-4 shrink-0"></i>
+              <span>Поділитися номером через Telegram</span>
+            </button>
+            <input id="reg-phone" type="tel" placeholder="+380 (__) ___-__-__" class="w-full min-w-0 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+
+        <button type="button" onclick="completeVerification()" class="w-full py-3 rounded-xl bg-slate-900 dark:bg-sky-600 hover:bg-slate-800 dark:hover:bg-sky-500 text-white text-sm font-bold shadow-sm transition active:scale-[0.99]">
+          Зберегти та активувати доступ
+        </button>
+      </div>
+
+      <div id="verified-state" class="hidden w-full flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="badge-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span id="display-user-name" class="text-xs font-bold truncate">Мешканець</span>
+              <span class="px-1.5 py-0.5 text-[9px] font-extrabold uppercase rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">Verified</span>
+            </div>
+            <p id="display-user-details" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+              +380991234567 • 3 черга, кв. 142
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="resetVerification()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold flex items-center gap-1 shrink-0 transition">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+          <span>Змінити</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 1: ПЕРЕПУСТКИ НА АВТО -->
+    <div id="tab-passes" class="tab-content w-full space-y-3.5">
+      <div id="pass-form-card" class="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-4 shadow-sm space-y-3.5 transition-opacity">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <i data-lucide="car-front" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold truncate">Замовити перепустку на авто</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Миттєва передача в реєстр охорони</p>
+            </div>
+          </div>
+          <span id="form-lock-badge" class="hidden px-2 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-bold shrink-0">
+            Потрібен профіль
+          </span>
+        </div>
+
+        <!-- Держномер авто -->
+        <div>
+          <label for="car-plate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Державний номер авто <span class="text-rose-500">*</span>
+          </label>
+          <div class="flex items-center w-full rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 overflow-hidden focus-within:border-sky-500 transition">
+            <div class="w-9 self-stretch bg-blue-700 flex flex-col items-center justify-center text-white shrink-0 select-none">
+              <div class="w-4 h-2.5 rounded-[1px] overflow-hidden flex flex-col mb-0.5">
+                <div class="h-1/2 bg-sky-400"></div>
+                <div class="h-1/2 bg-yellow-400"></div>
+              </div>
+              <span class="text-[9px] font-extrabold leading-none">UA</span>
+            </div>
+            <input
+              id="car-plate"
+              type="text"
+              maxlength="12"
+              placeholder="KA 1234 AB"
+              oninput="formatPlate(this)"
+              class="ua-plate-input min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base font-extrabold uppercase text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:font-semibold focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- Телефон водія -->
+        <div>
+          <label for="driver-phone" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Телефон водія <span class="text-slate-400 font-normal">(необов'язково)</span>
+          </label>
+          <div class="relative w-full">
+            <i data-lucide="phone" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="driver-phone"
+              type="tel"
+              placeholder="+380 (__) ___-__-__"
+              class="w-full min-w-0 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 pl-9 pr-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+        </div>
+
+        <!-- Дата заїзду -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Дата заїзду <span class="text-rose-500">*</span>
+          </label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="setQuickDate(0)" id="date-btn-0" class="py-2 px-1 rounded-xl border-2 border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300 text-xs font-bold transition truncate">
+              Сьогодні
+            </button>
+            <button type="button" onclick="setQuickDate(1)" id="date-btn-1" class="py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold transition truncate">
+              Завтра
+            </button>
+            <button type="button" onclick="setQuickDate(2)" id="date-btn-2" class="py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold transition truncate">
+              Післязавтра
+            </button>
+          </div>
+          <div class="relative w-full">
+            <i data-lucide="calendar" class="w-4 h-4 text-sky-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="pass-date"
+              type="date"
+              onchange="onDateInputChange()"
+              class="w-full min-w-0 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 pl-9 pr-3 py-2 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+        </div>
+
+        <!-- Час дії перепустки -->
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Час дії перепустки
+          </label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" onclick="selectSlotType('full_day')" id="slot-btn-full_day" class="slot-btn p-2 rounded-xl border-2 border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300 text-center transition min-w-0">
+              <span class="block text-[11px] font-bold truncate">До кінця дня</span>
+              <span id="slot-sub-full_day" class="block text-[9px] opacity-80 mt-0.5 truncate">Зараз → 23:59</span>
+            </button>
+            <button type="button" onclick="selectSlotType('custom')" id="slot-btn-custom" class="slot-btn p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-center transition min-w-0">
+              <span class="block text-[11px] font-bold truncate">Точний час</span>
+              <span class="block text-[9px] opacity-75 mt-0.5 truncate">З ... до ...</span>
+            </button>
+            <button type="button" onclick="selectSlotType('day_24')" id="slot-btn-day_24" class="slot-btn p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-center transition min-w-0">
+              <span class="block text-[11px] font-bold truncate">На 24 год</span>
+              <span class="block text-[9px] opacity-75 mt-0.5 truncate">Доба з в'їзду</span>
+            </button>
+          </div>
+
+          <div id="custom-time-picker" class="hidden grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <div class="min-w-0">
+              <label for="time-from" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Заїзд з:</label>
+              <input id="time-from" type="time" value="10:00" class="w-full min-w-0 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+            <div class="min-w-0">
+              <label for="time-to" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Виїзд до:</label>
+              <input id="time-to" type="time" value="14:00" class="w-full min-w-0 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            </div>
+          </div>
+        </div>
+
+        <div><label for="pass-kind" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Тип перепустки</label><select id="pass-kind" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-sm"><option value="guest">Гість</option><option value="delivery">Доставка</option></select></div>
+        <button type="button" onclick="createPass()" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white font-bold text-sm shadow-md shadow-sky-500/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Відправити на пост охорони</span>
+        </button>
+      </div>
+
+      <!-- Список моїх перепусток -->
+      <div class="w-full space-y-2.5">
+        <div class="flex items-center justify-between gap-2 px-0.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Мої перепустки (<span id="passes-count">0</span>)
+          </h3>
+          
+        </div>
+
+        <div id="passes-list" class="w-full space-y-2.5"></div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: СВІТЛО / ЛІФТИ (У РОЗРОБЦІ) -->
+    <div id="tab-telemetry" class="tab-content hidden w-full">
+      <div class="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 shadow-sm text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto">
+          <i data-lucide="zap" class="w-6 h-6"></i>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400">
+          Розділ у розробці
+        </span>
+        <h2 class="text-base font-bold">Світло, фази та ліфти</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          Тут відображатиметься наявність електроенергії по чергах Crystal Avenue, напруга на фазах (L1 / L2 / L3) та статус роботи пасажирських і вантажних ліфтів у реальному часі.
+        </p>
+        <button type="button" onclick="switchTab('passes')" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+          Повернутися до перепусток
+        </button>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: ПАРКІНГ P2P (У РОЗРОБЦІ) -->
+    <div id="tab-parking" class="tab-content hidden w-full">
+      <div class="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 shadow-sm text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center mx-auto">
+          <i data-lucide="parking-square" class="w-6 h-6"></i>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400">
+          Розділ у розробці
+        </span>
+        <h2 class="text-base font-bold">Паркінг P2P</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          Біржа подобової та погодинної оренди паркомісць у підземному паркінгу ЖК між власниками та сусідами з автоматичною видачею доступу на заїзд.
+        </p>
+        <button type="button" onclick="switchTab('passes')" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+          Повернутися до перепусток
+        </button>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 4: КАМЕРИ / SOS (У РОЗРОБЦІ) -->
+    <div id="tab-contacts" class="tab-content hidden w-full">
+      <div class="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 shadow-sm text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto">
+          <i data-lucide="cctv" class="w-6 h-6"></i>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400">
+          Розділ у розробці
+        </span>
+        <h2 class="text-base font-bold">Камери ЖК та SOS-контакти</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+          Загальні камери периметра та в'їздів для верифікованих мешканців, а також швидкі номери поста охорони, диспетчера ліфтів, ЖЕКу та ДТЕК.
+        </p>
+        <button type="button" onclick="switchTab('passes')" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+          Повернутися до перепусток
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- НИЖНЯ НАВІГАЦІЙНА ПАНЕЛЬ -->
+  <nav class="safe-bottom-bar fixed bottom-0 left-0 right-0 z-30 w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 px-2 pt-1.5">
+    <div class="w-full max-w-md mx-auto grid grid-cols-4 gap-1">
+      <button type="button" onclick="switchTab('passes')" id="nav-passes" class="nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-sky-600 dark:text-sky-400 bg-sky-500/10 transition min-w-0">
+        <i data-lucide="ticket" class="w-4 h-4 shrink-0"></i>
+        <span class="text-[10px] font-bold mt-1 truncate w-full text-center">Перепустки</span>
+      </button>
+
+      <button type="button" onclick="switchTab('telemetry')" id="nav-telemetry" class="nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition relative min-w-0">
+        <span class="absolute top-1 right-1 px-1 rounded text-[7px] font-extrabold bg-amber-500/20 text-amber-600 dark:text-amber-400 leading-tight">DEV</span>
+        <i data-lucide="zap" class="w-4 h-4 shrink-0"></i>
+        <span class="text-[10px] font-semibold mt-1 truncate w-full text-center">Світло / Ліфти</span>
+      </button>
+
+      <button type="button" onclick="switchTab('parking')" id="nav-parking" class="nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition relative min-w-0">
+        <span class="absolute top-1 right-1 px-1 rounded text-[7px] font-extrabold bg-amber-500/20 text-amber-600 dark:text-amber-400 leading-tight">DEV</span>
+        <i data-lucide="car" class="w-4 h-4 shrink-0"></i>
+        <span class="text-[10px] font-semibold mt-1 truncate w-full text-center">Паркінг P2P</span>
+      </button>
+
+      <button type="button" onclick="switchTab('contacts')" id="nav-contacts" class="nav-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition relative min-w-0">
+        <span class="absolute top-1 right-1 px-1 rounded text-[7px] font-extrabold bg-amber-500/20 text-amber-600 dark:text-amber-400 leading-tight">DEV</span>
+        <i data-lucide="cctv" class="w-4 h-4 shrink-0"></i>
+        <span class="text-[10px] font-semibold mt-1 truncate w-full text-center">Камери / SOS</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.colorScheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      }
+      tg.onEvent('themeChanged', () => {
+        document.documentElement.classList.toggle('dark', tg.colorScheme === 'dark');
+        updateThemeIcon();
+      });
+    }
+
+    let currentSlotType = 'full_day';
+    let resident=null, passes=[], authorized=false, serverName='', saving=false, creating=false;
+    const $=id=>document.getElementById(id);
+    const endpoint='https://hnxdhiyntywztlvtakgp.supabase.co/functions/v1/resident-api';
+    async function api(action,extra={}){
+      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,initData:tg?.initData,...extra})});
+      const result=await response.json();
+      if(!response.ok)throw Error(({invalid_telegram_auth:'Відкрийте застосунок повторно через Telegram',not_group_member:'Доступ лише для учасників групи ЖК',invalid_profile:'Перевірте дані профілю',invalid_pass:'Перевірте номер авто та час дії',telegram_unavailable:'Telegram тимчасово недоступний'})[result.error]||'Помилка сервера. Спробуйте ще раз.');
+      return result;
+    }
+    function getUser(){return resident;}
+    function getPasses(){return passes;}
+    function parts(d){return Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Kyiv',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));}
+    function getLocalISODate(offsetDays=0){const p=parts(new Date());const d=new Date(Date.UTC(+p.year,+p.month-1,+p.day+offsetDays));return d.toISOString().slice(0,10);}
+    function kyivISO(date,time){const target=Date.parse(date+'T'+time+'Z');let t=target;for(let i=0;i<3;i++){const p=parts(new Date(t));t+=target-Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+'Z');}const d=new Date(t),p=parts(d);if(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute!==date+'T'+time)throw Error('Некоректний час');return d;}
+    function phoneNumber(v){let s=v.trim().replace(/[\s()-]/g,'');if(/^0\d{9}$/.test(s))s='+38'+s;else if(/^380\d{9}$/.test(s))s='+'+s;return s;}
+    function adaptProfile(p){return p?{name:p.full_name,phone:p.phone,queue:$('reg-queue').options[p.phase-1].value,apt:p.apartment,parking:p.parking_space||''}:null;}
+    function timeLabel(d){return new Date(d).toLocaleString('uk-UA',{timeZone:'Europe/Kyiv',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+    async function loadPasses(){const d=await api('my_passes');passes=d.passes.map(p=>{const t=parts(new Date(p.valid_from));return {id:p.id,plate:p.plate,createdAt:timeLabel(p.created_at),targetDate:t.year+'-'+t.month+'-'+t.day,driverPhone:p.driver_phone||'',timeRange:timeLabel(p.valid_from)+' → '+timeLabel(p.valid_until),status:p.cancelled_at?'cancelled':'active',from:p.valid_from,until:p.valid_until,synced:!!p.sheet_synced_at,kind:p.kind};});renderPasses();}
+    function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+    function formatDisplayDate(isoDateStr) {
+      if (!isoDateStr) return '';
+      const [y, m, d] = isoDateStr.split('-');
+      const today = getLocalISODate(0);
+      const tomorrow = getLocalISODate(1);
+      const afterTomorrow = getLocalISODate(2);
+
+      const base = `${d}.${m}.${y}`;
+      if (isoDateStr === today) return `${base} (Сьогодні)`;
+      if (isoDateStr === tomorrow) return `${base} (Завтра)`;
+      if (isoDateStr === afterTomorrow) return `${base} (Післязавтра)`;
+      return base;
+    }
+
+    function renderVerificationState() {
+      const user = getUser();
+      const unverifiedEl = document.getElementById('unverified-state');
+      const verifiedEl = document.getElementById('verified-state');
+      const lockBadge = document.getElementById('form-lock-badge');
+
+      const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+
+      if (user && user.phone) {
+        unverifiedEl.classList.add('hidden');
+        verifiedEl.classList.remove('hidden');
+        lockBadge.classList.add('hidden');
+
+        const fullName = user.name || 'Мешканець ЖК';
+
+        document.getElementById('display-user-name').textContent = fullName;
+        document.getElementById('display-user-details').textContent = `${user.phone} • ${user.queue}, кв. ${user.apt}${user.parking ? ', ПМ '+user.parking : ''}`;
+      } else {
+        unverifiedEl.classList.remove('hidden');
+        verifiedEl.classList.add('hidden');
+        lockBadge.classList.remove('hidden');
+      }
+    }
+
+    function requestTgContact(){
+      if(!tg?.requestContact){showToast('Введіть номер вручну',true);return;}
+      try{tg.requestContact((sent,event)=>{
+        const contact=event?.responseUnsafe?.contact;
+        if(sent&&contact?.phone_number){$('reg-phone').value=phoneNumber(contact.phone_number.startsWith('+')?contact.phone_number:'+'+contact.phone_number);showToast('Номер отримано з Telegram');}
+        else showToast('Введіть номер вручну, якщо Telegram не передав контакт');
+      });}catch{showToast('Введіть номер вручну',true);}
+    }
+    async function completeVerification(){
+      if(!authorized||saving)return;
+      const name=$('reg-name').value.trim(),apt=$('reg-apt').value.trim(),phone=phoneNumber($('reg-phone').value);
+      if(name.length<2||!apt||!/^\+[0-9]{9,15}$/.test(phone)){showToast('Вкажіть ім’я, квартиру та коректний телефон',true);return;}
+      saving=true;const btn=document.querySelector('[onclick="completeVerification()"]');btn.disabled=true;
+      try{const d=await api('register',{profile:{full_name:name,phone,phase:$('reg-queue').selectedIndex+1,apartment:apt,parking_space:$('reg-parking').value.trim()}});resident=adaptProfile(d.profile);renderVerificationState();await loadPasses();showToast('Профіль збережено!');}catch(e){showToast(e.message,true);}finally{saving=false;btn.disabled=false;}
+    }
+    function resetVerification(){
+      if(!authorized)return;
+      if(resident){$('reg-name').value=resident.name;$('reg-queue').value=resident.queue;$('reg-apt').value=resident.apt;$('reg-phone').value=resident.phone;$('reg-parking').value=resident.parking;}
+      $('verified-state').classList.add('hidden');$('unverified-state').classList.remove('hidden');
+    }
+
+    function initDatePicker() {
+      const dateInput = document.getElementById('pass-date');
+      const todayISO = getLocalISODate(0);
+      dateInput.min = todayISO;
+      dateInput.value = todayISO;
+      updateDateRelatedLabels();
+    }
+
+    function setQuickDate(offsetDays) {
+      document.getElementById('pass-date').value = getLocalISODate(offsetDays);
+      highlightQuickDateBtn(offsetDays);
+      updateDateRelatedLabels();
+    }
+
+    function onDateInputChange() {
+      const val = document.getElementById('pass-date').value;
+      const today = getLocalISODate(0);
+      const tomorrow = getLocalISODate(1);
+      const afterTomorrow = getLocalISODate(2);
+
+      if (val === today) highlightQuickDateBtn(0);
+      else if (val === tomorrow) highlightQuickDateBtn(1);
+      else if (val === afterTomorrow) highlightQuickDateBtn(2);
+      else highlightQuickDateBtn(-1);
+
+      updateDateRelatedLabels();
+    }
+
+    function highlightQuickDateBtn(activeOffset) {
+      [0, 1, 2].forEach(offset => {
+        const btn = document.getElementById(`date-btn-${offset}`);
+        if (offset === activeOffset) {
+          btn.className = 'py-2 px-1 rounded-xl border-2 border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300 text-xs font-bold transition truncate';
+        } else {
+          btn.className = 'py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold transition truncate';
+        }
+      });
+    }
+
+    function updateDateRelatedLabels() {
+      const selectedDate = document.getElementById('pass-date').value;
+      const isToday = selectedDate === getLocalISODate(0);
+      const subEl = document.getElementById('slot-sub-full_day');
+      if (subEl) {
+        subEl.textContent = isToday ? 'Зараз → 23:59' : '00:00 → 23:59';
+      }
+    }
+
+    function formatPlate(input) {
+      const map={'А':'A','В':'B','Е':'E','І':'I','К':'K','М':'M','Н':'H','О':'O','Р':'P','С':'C','Т':'T','Х':'X'};
+      const raw = input.value.toUpperCase().replace(/[АВЕІКМНОРСТХ]/g,c=>map[c]).replace(/[^A-ZА-ЯІЇЄ0-9-]/g, '');
+      const match = raw.match(/^([A-ZА-ЯІЇЄ]{2})(\d{1,4})([A-ZА-ЯІЇЄ]{0,2})$/);
+      if (match) {
+        input.value = [match[1], match[2], match[3]].filter(Boolean).join(' ');
+      } else {
+        input.value = raw;
+      }
+    }
+
+    function selectSlotType(type) {
+      currentSlotType = type;
+      ['full_day', 'custom', 'day_24'].forEach(key => {
+        const btn = document.getElementById(`slot-btn-${key}`);
+        if (key === type) {
+          btn.className = 'slot-btn p-2 rounded-xl border-2 border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300 text-center transition min-w-0';
+        } else {
+          btn.className = 'slot-btn p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-center transition min-w-0';
+        }
+      });
+
+      const customPicker = document.getElementById('custom-time-picker');
+      if (type === 'custom') {
+        customPicker.classList.remove('hidden');
+        customPicker.classList.add('grid');
+      } else {
+        customPicker.classList.add('hidden');
+        customPicker.classList.remove('grid');
+      }
+    }
+
+    async function createPass(){
+      if(!authorized||!resident){showToast('Спочатку збережіть профіль мешканця',true);$('verification-card').scrollIntoView({behavior:'smooth'});return;}
+      if(creating)return;
+      const plate=$('car-plate').value.replace(/\s/g,'').toUpperCase(),driver=phoneNumber($('driver-phone').value),date=$('pass-date').value;
+      if(plate.length<4||!date||(driver&&!/^\+[0-9]{9,15}$/.test(driver))){showToast('Перевірте номер авто, дату і телефон водія',true);return;}
+      const btn=document.querySelector('[onclick="createPass()"]');creating=true;btn.disabled=true;
+      try{const now=new Date(),today=date===getLocalISODate();let from=today?now:kyivISO(date,'00:00'),until;
+        if(currentSlotType==='custom'){from=kyivISO(date,$('time-from').value);until=kyivISO(date,$('time-to').value);}
+        else if(currentSlotType==='day_24'){until=new Date(+from+86400000);}
+        else{until=kyivISO(date,'23:59');}
+        if(+until<=Math.max(+from,Date.now()))throw Error('Кінець дії має бути в майбутньому та після початку');
+        await api('create_pass',{pass:{plate,kind:$('pass-kind').value,driver_phone:driver,valid_from:from.toISOString(),valid_until:until.toISOString()}});
+        $('car-plate').value='';$('driver-phone').value='';await loadPasses();showToast('Перепустку збережено. Передача охороні очікується.');
+        tg?.HapticFeedback?.notificationOccurred('success');
+      }catch(e){showToast(e.message,true);}finally{creating=false;btn.disabled=false;}
+    }
+    async function cancelPass(id){if(!authorized||!resident)return;try{await api('cancel_pass',{id});await loadPasses();showToast('Перепустку скасовано');}catch(e){showToast(e.message,true);}}
+
+    function getStatusBadgeHTML(p) {
+      if (p.status === 'cancelled') {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-500">Скасовано</span>`;
+      }
+      const today = getLocalISODate(0);
+      if (Date.parse(p.from) > Date.now()) {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400">Запланована</span>`;
+      }
+      if (Date.parse(p.until) <= Date.now()) {
+        return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-500">Завершена</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Активна зараз</span>`;
+    }
+
+    function renderPasses() {
+      const passes = getPasses();
+      const listEl = document.getElementById('passes-list');
+      document.getElementById('passes-count').textContent = passes.length;
+
+      if (passes.length === 0) {
+        listEl.innerHTML = `
+          <div class="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 text-center text-xs text-slate-400">
+            Перепусток поки немає. Створіть першу заявку вище.
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = passes.map(p => {
+        const isCancelled = p.status === 'cancelled';
+        const statusBadge = getStatusBadgeHTML(p);
+        const dateLabel = formatDisplayDate(p.targetDate);
+        const driverLine = p.driverPhone
+          ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Водій: <span class="font-semibold text-slate-700 dark:text-slate-200">${escapeHTML(p.driverPhone)}</span></p>`
+          : '';
+
+        return `
+          <div class="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-3.5 shadow-sm transition ${isCancelled ? 'opacity-60' : ''}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-extrabold text-xs tracking-wider shrink-0">
+                  ${escapeHTML(p.plate)}
+                </span>
+                ${statusBadge}
+              </div>
+              <span class="text-[10px] text-slate-400 shrink-0">${escapeHTML(p.createdAt)}</span>
+            </div>
+
+            <div class="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1 space-y-1 text-xs">
+                <p class="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 truncate">
+                  <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-sky-500 shrink-0"></i>
+                  <span class="truncate">${dateLabel}</span>
+                </p>
+                <p class="font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5 truncate">
+                  <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                  <span class="truncate">${escapeHTML(p.timeRange)}</span>
+                </p>
+                ${driverLine}<p class="text-[10px] text-slate-500">${p.kind==='delivery'?'Доставка':'Гість'} • ${p.synced?'Передано охороні':'Очікує синхронізації'}</p>
+              </div>
+
+              ${!isCancelled && Date.parse(p.until)>Date.now() ? `
+                <button type="button" onclick="cancelPass('${p.id}')" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold shrink-0 transition active:scale-95">
+                  Скасувати
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-sky-600', 'dark:text-sky-400', 'bg-sky-500/10');
+        btn.classList.add('text-slate-500', 'dark:text-slate-400');
+      });
+
+      const activeNav = document.getElementById(`nav-${tabName}`);
+      activeNav.classList.remove('text-slate-500', 'dark:text-slate-400');
+      activeNav.classList.add('text-sky-600', 'dark:text-sky-400', 'bg-sky-500/10');
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      updateThemeIcon();
+    }
+
+    function updateThemeIcon() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const iconEl = document.getElementById('theme-icon');
+      iconEl.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    let toastTimeout;
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      const iconEl = document.getElementById('toast-icon');
+
+      msgEl.textContent = message;
+      iconEl.setAttribute('data-lucide', isError ? 'alert-circle' : 'check-circle-2');
+      iconEl.className = `w-4 h-4 shrink-0 ${isError ? 'text-rose-400' : 'text-emerald-400'}`;
+      lucide.createIcons();
+
+      toast.classList.remove('-translate-y-24', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('-translate-y-24', 'opacity-0');
+      }, 3000);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      initDatePicker();renderVerificationState();renderPasses();updateThemeIcon();lucide.createIcons();
+      $('pass-date').max=getLocalISODate(30);
+      const btn=document.querySelector('[onclick="completeVerification()"]');btn.disabled=true;
+      try{if(!tg?.initData)throw Error('Відкрийте Mini App через Telegram');const d=await api('verify');authorized=true;serverName=d.name;resident=adaptProfile(d.profile);$('reg-name').value=resident?.name||serverName;renderVerificationState();btn.disabled=false;if(resident)await loadPasses();showToast('Членство у групі підтверджено');}catch(e){showToast(e.message,true);}
+      setInterval(()=>{if(authorized&&resident&&!creating)loadPasses().catch(()=>{});},30000);
+    });
+  </script>
+</body>
+</html>

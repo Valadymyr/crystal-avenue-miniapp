@@ -2,7 +2,13 @@ Deno.serve(async req=>{
 const json=(v:unknown,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 if(req.method!=="POST")return json({error:"method"},405);
 const auth=Deno.env.get("SHEET_SYNC_TRIGGER_SECRET");
-if(!auth||req.headers.get("Authorization")!=="Bearer "+auth)return json({error:"unauthorized"},401);
+const bearer=req.headers.get("Authorization")||"";
+if(!auth||bearer!=="Bearer "+auth){
+if(!/^Bearer [a-f0-9]{64}$/.test(bearer))return json({error:"unauthorized"},401);
+const k=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),b=Deno.env.get("SUPABASE_URL");
+if(!k||!b)return json({error:"configuration"},503);
+try{const check=await fetch(b+"/rest/v1/rpc/verify_crystal_sheet_cron",{method:"POST",headers:{apikey:k,Authorization:"Bearer "+k,"Content-Type":"application/json"},body:JSON.stringify({candidate:bearer.slice(7)})});if(!check.ok||await check.json()!==true)return json({error:"unauthorized"},401);}catch{return json({error:"auth_unavailable"},503);}
+}
 const url=Deno.env.get("GOOGLE_SHEETS_WEBHOOK_URL"),secret=Deno.env.get("GOOGLE_SHEETS_WEBHOOK_SECRET"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),base=Deno.env.get("SUPABASE_URL");
 if(!url||!secret||!key||!base)return json({error:"configuration"},503);
 const headers={apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json",Prefer:"return=representation"};

@@ -362,7 +362,7 @@
 
     <!-- ВКЛАДКА 4: КАМЕРИ / SOS (У РОЗРОБЦІ) -->
     <div id="tab-contacts" class="tab-content hidden w-full space-y-3.5">
-<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-4 shadow-sm"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center"><i data-lucide="phone" class="w-5 h-5"></i></div><div><h2 class="text-sm font-bold">Контакти ЖК</h2><p class="text-xs text-slate-500 dark:text-slate-400">Важливі служби Crystal Avenue</p></div></div><p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Натисніть на номер для копіювання. Зелена кнопка відкриє сторінку дзвінка у браузері.</p></div>
+<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-4 shadow-sm"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center"><i data-lucide="phone" class="w-5 h-5"></i></div><div><h2 class="text-sm font-bold">Контакти ЖК</h2><p class="text-xs text-slate-500 dark:text-slate-400">Важливі служби Crystal Avenue</p></div></div><p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Натисніть на номер для копіювання. Зелена кнопка відкриє вікно дзвінка.</p></div>
 <div id="contact-list" class="space-y-2.5"></div>
 <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-4 shadow-sm flex items-center gap-3"><i data-lucide="cctv" class="w-5 h-5 text-indigo-500"></i><div class="flex-1"><h3 class="text-sm font-bold">Камери ЖК</h3><p class="text-xs text-slate-500 dark:text-slate-400">Відеоспостереження</p></div><span class="px-2 py-1 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[9px] font-bold">DEV</span></div>
 </div>
@@ -742,7 +742,7 @@
       const overlay=document.createElement('div');
       overlay.id='contact-number-dialog';
       overlay.className='fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-5';
-      overlay.innerHTML='<div role="dialog" aria-modal="true" class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 shadow-xl space-y-3"><h3 class="text-base font-bold">'+escapeHTML(item.title)+'</h3><p class="text-xs text-slate-500 dark:text-slate-400">Якщо Telegram не відкриває телефон, скопіюйте номер або затисніть його для ручного копіювання.</p><input aria-label="Номер телефону" readonly class="w-full rounded-xl p-3 text-base font-bold bg-slate-100 dark:bg-slate-800 select-text" value="'+number+'"><a href="tel:'+number+'" class="block text-center py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">Зателефонувати</a><button type="button" data-copy class="w-full py-3 rounded-xl bg-sky-600 text-white text-sm font-bold">Скопіювати номер</button><button type="button" data-close class="w-full py-2 text-sm text-slate-500 dark:text-slate-400">Закрити</button></div>';
+      overlay.innerHTML='<div role="dialog" aria-modal="true" class="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-5 shadow-xl space-y-3"><h3 class="text-base font-bold">'+escapeHTML(item.title)+'</h3><p class="text-xs text-slate-500 dark:text-slate-400">Якщо Telegram не відкриває телефон, скопіюйте номер або затисніть його для ручного копіювання.</p><input aria-label="Номер телефону" readonly class="w-full rounded-xl p-3 text-base font-bold bg-slate-100 dark:bg-slate-800 select-text" value="'+number+'"><button type="button" data-dial class="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold">Зателефонувати</button><p data-dial-note hidden class="text-xs text-slate-400">Якщо набір не відкрився, скопіюйте номер та вставте його у застосунок «Телефон».</p><button type="button" data-copy class="w-full py-3 rounded-xl bg-sky-600 text-white text-sm font-bold">Скопіювати номер</button><button type="button" data-close class="w-full py-2 text-sm text-slate-500 dark:text-slate-400">Закрити</button></div>';
       document.body.appendChild(overlay);
       const field=overlay.querySelector('input');
       field.style.userSelect='text';field.style.webkitUserSelect='text';
@@ -753,16 +753,12 @@
         if(ok){overlay.remove();showToast('Номер скопійовано');}
         else{field.focus();field.select();field.setSelectionRange(0,number.length);}
       });
+      overlay.querySelector('[data-dial]').addEventListener('click',()=>{
+        overlay.querySelector('[data-dial-note]').hidden=false;
+        try{window.location.href='tel:'+number;}catch{}
+      });
       overlay.querySelector('[data-close]').addEventListener('click',()=>overlay.remove());
       overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
-    }
-    function openExternalCall(id){
-      if(!contactPhone(id))return;
-      const url=new URL('/call.html',location.origin);url.searchParams.set('service',id);
-      try{
-        if(tg?.initData && typeof tg.openLink==='function'){tg.openLink(url.href);return;}
-        window.open(url.href,'_blank','noopener');
-      }catch{openContactDialog(id);}
     }
     function renderContacts(){
       const list=$('contact-list');if(!list)return;
@@ -773,7 +769,7 @@
         return '<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-3.5 shadow-sm flex items-center gap-2"><div class="w-9 h-10 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center shrink-0"><i data-lucide="'+item.icon+'" class="w-5 h-5"></i></div><div class="flex-1 min-w-0"><h3 class="text-sm font-bold">'+escapeHTML(item.title)+'</h3><p class="text-[11px] text-slate-500 dark:text-slate-400">'+escapeHTML(item.description)+'</p>'+(ready?'<button type="button" data-contact-copy="'+item.id+'" class="block mt-1 text-left text-xs font-semibold text-sky-600 dark:text-sky-400 break-all">'+label+'</button>':'<p class="mt-1 text-xs text-slate-400">'+label+'</p>')+'</div>'+action+'</div>';
       }).join('');
       list.querySelectorAll('[data-contact-copy]').forEach(el=>el.addEventListener('click',()=>copyContact(el.dataset.contactCopy)));
-      list.querySelectorAll('[data-contact-call]').forEach(el=>el.addEventListener('click',()=>openExternalCall(el.dataset.contactCall)));
+      list.querySelectorAll('[data-contact-call]').forEach(el=>el.addEventListener('click',()=>openContactDialog(el.dataset.contactCall)));
     }
     function switchTab(tabName) {
       if(tabName==="contacts")renderContacts();

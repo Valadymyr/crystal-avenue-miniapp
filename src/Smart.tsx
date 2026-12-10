@@ -7,6 +7,7 @@ import {makeRow,mockApi,upsert,validatePass,passCode} from './repository';
 import {access} from './adapters';
 import {Analytics,Concierge,EditForm,Gate,GuardAccess,History,Intercom,PassCheck,PassQr} from './operations';
 import {Icon,Modal,Records,money,stamp,titleOf} from './ui';
+import {Apartment,MembersAdmin,GuardResidents} from './residents';
 import {BuyerExtra,ParkingShare,Portfolio,PowerBanner,PowerPanel,Stars,Wicket} from './ecosystem';
 
 type Dialog={type:'edit';k:Collection;row?:Row}|{type:'delete'|'detail';k:Collection;row:Row}|{type:'qr';row:Row}|{type:'open';label:string};
@@ -87,6 +88,9 @@ export default function Smart(){
  const spot=rows('parking').find(r=>r.id==='park-087');
  const offerSpot=()=>spot&&save('parking',{...spot,status:'Пропонується в оренду'},'Місце виставлено для сусідів');
  const rentSpot=()=>{if(!spot)return;update(d=>{let n=upsert(d,'parking',{...spot,status:'В оренді',meta:{renter:'KA 3030 EK, кв. 203',till:'неділі 20:00'}});n=upsert(n,'cars',makeRow({complexId:complex,name:'KA 3030 EK',detail:'Оренда '+spot.name+' до неділі · кв. 203',status:'Дозволено'}));return event(n,'Оренда паркомісця',spot.name+' · KA 3030 EK до неділі')});setToast('Сусід орендував місце, охорона отримала номер')};
+ const putMember=(r:Row,note:string,ev?:string)=>{update(d=>event(upsert(d,'members',r),ev??note,r.name+' · кв. '+(r.meta?.unit??'')));setToast(note)};
+ const addMember=(f:{name:string;detail:string;status:string;meta:Record<string,string>},note:string,ev?:string)=>{const r={...makeRow({complexId:complex,name:f.name,detail:f.detail,status:f.status}),meta:f.meta};putMember(r,note,ev)};
+ const myUnit=complex==='grand'?'57':'112';
  const download=(r:Row)=>{
  const url=URL.createObjectURL(new Blob([r.name+'\n\n'+r.detail+'\n\nДЕМО · '+context],{type:'text/plain;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download=r.name.replace(/[^\p{L}\p{N} _-]/gu,'')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
@@ -96,7 +100,7 @@ export default function Smart(){
  const due=rows('bills').filter(r=>r.status==='До сплати').reduce((sum,r)=>sum+Number(r.detail.replace(',','.')),0);
  const progress=rows('buyer').filter(r=>r.status==='Завершено').length;
  const overview:Record<Role,{title:string;sub:string;links:View[];metric:[View,string,string][]}>={
- resident:{title:'Дім у вашому телефоні',sub:'Ключі, послуги та життя комплексу в одному застосунку.',links:['keys','call','passes','tickets','bills','meters','news','cars','docs','family','market','concierge','buyer','polls'],metric:[['bills','До сплати',money(due)],['tickets','Активні заявки',String(rows('tickets').filter(r=>r.status!=='Виконана').length)],['passes','Дійсні перепустки',String(rows('passes').filter(r=>validatePass(passCode(r),[r]).match).length)]]},
+ resident:{title:'Дім у вашому телефоні',sub:'Ключі, послуги та життя комплексу в одному застосунку.',links:['apartment','keys','call','passes','tickets','bills','meters','news','cars','docs','market','concierge','buyer','polls'],metric:[['bills','До сплати',money(due)],['tickets','Активні заявки',String(rows('tickets').filter(r=>r.status!=='Виконана').length)],['passes','Дійсні перепустки',String(rows('passes').filter(r=>validatePass(passCode(r),[r]).match).length)]]},
  admin:{title:'Панель адміністратора',sub:'Операційний стан комплексу та журнали демонстрації.',links:['complexes','tickets','people','devices','analytics','events'],metric:[['units','Квартири й приміщення',String(rows('units').length)],['tickets','Відкриті заявки',String(rows('tickets').filter(r=>r.status!=='Виконана').length)],['bills','До сплати',money(due)]]},
  developer:{title:'Панель забудовника',sub:'Усі ЖК, гарантія, хід будівництва та якість сервісу в одному місці.',links:['portfolio','reports','payments','warranty','tickets','analytics'],metric:[['complexes','ЖК у системі',String(data?.complexes.length??0)],['warranty','Відкриті гарантійні',String((data?.warranty??[]).filter(r=>r.status!=='Усунено').length)],['reports','Фотозвітів',String((data?.reports??[]).length)]]},
  guard:{title:'Пост охорони',sub:'Черга гостей, проїзд, хвіртка та ручне керування в режимі симуляції.',links:['gate','wicket','traffic','passes','guardAccess','incidents','devices'],metric:[['traffic','У журналі проїздів',String(rows('traffic').length)],['incidents','Відкриті інциденти',String(rows('incidents').filter(r=>r.status!=='Закритий').length)],['devices','Пристрої онлайн',String(rows('devices').filter(r=>r.status==='Онлайн').length)]]}
@@ -133,8 +137,11 @@ export default function Smart(){
  {view==='bills'&&<div className="soft summary"><Wallet/><div><small>Демонстраційний баланс до сплати</small><strong>{money(due)}</strong></div></div>}
  {view==='buyer'&&<section className="soft op"><h2>Шлях до власної квартири</h2><p>Завершено {progress} із {rows('buyer').length} етапів</p><progress value={progress} max={rows('buyer').length||1} aria-label="Прогрес покупця"/><button className="secondary" onClick={()=>go('docs')}>Переглянути документи</button></section>}
  {view==='buyer'&&<BuyerExtra complex={active} reports={rows('reports')} payments={rows('payments')} defects={rows('warranty').filter(r=>r.name.startsWith('Приймання'))} addDefect={addDefect}/>}
+ {view==='apartment'&&<Apartment units={rows('units')} members={rows('members')} myUnit={myUnit} put={putMember} add={addMember}/>}
+ {view==='members'&&<MembersAdmin units={rows('units')} members={rows('members')} put={putMember} add={addMember}/>}
+ {view==='residents'&&<GuardResidents members={rows('members')} cars={rows('cars')} call={m=>{log('Дзвінок мешканцю через застосунок',m.name+' · кв. '+(m.meta?.unit??''));setToast('Дзвінок '+m.name+' · симуляція, номер охороні не показується')}}/>}
  {view==='family'&&role==='resident'&&<div className="soft summary"><ShieldCheck/><div><small>Демонстраційний профіль</small><strong>Мешканець Демо</strong><p>Квартира №24 · Будинок 2</p></div></div>}
- {isCollection(view)&&(()=>{
+ {isCollection(view)&&view!=='members'&&(()=>{
  const k=view,editable=k!=='events'&&(role==='admin'||(role==='resident'&&residentEdit.includes(k))||(role==='guard'&&securityEdit.includes(k))||(role==='developer'&&developerEdit.includes(k)));
  const list=rows(k).filter(r=>role!=='resident'||(k==='news'?r.status==='Опубліковано':k==='docs'?r.status==='Доступний':true));
  return <Records key={k} k={k} rows={list} query={query} setQuery={setQuery} add={editable?()=>setDialog({type:'edit',k}):undefined} edit={editable?r=>setDialog({type:'edit',k,row:r}):undefined} remove={editable?r=>setDialog({type:'delete',k,row:r}):undefined} actions={r=><>

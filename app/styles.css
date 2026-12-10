@@ -175,3 +175,26 @@ footer span{color:var(--gold)}
 .tbl .status{white-space:nowrap}
 progress{accent-color:var(--gold)}
 .history .photo{height:84px}
+/* Мешканці */
+.member{border-top:1px solid rgba(0,0,0,.08);padding:12px 0;display:grid;gap:6px}
+.member:first-of-type{border-top:0}
+.member-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.member-top small{display:block;opacity:.7;margin-top:2px}
+.member .status{white-space:nowrap}
+.perm-line{font-size:.88rem;opacity:.75;margin:0}
+.apt-owner{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.04);margin:10px 0}
+.apt-owner small{display:block;opacity:.7}
+.apt-stats{display:flex;gap:18px;flex-wrap:wrap;font-size:.92rem}
+.apt-stats b{font-size:1.15rem;margin-right:4px}
+.perm-grid{border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.perm-grid legend{padding:0 6px;font-weight:600}
+.check{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-weight:400}
+.check input{width:auto;min-height:0}
+.hint{font-size:.85rem;opacity:.7}
+.inline-label{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.inline-label select{width:auto}
+.unit-card{padding:6px 4px 12px}
+.two-forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:12px}
+.two-forms .form{border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:12px}
+.tbl td small{display:block;opacity:.65}
+.tbl .n{text-align:right}

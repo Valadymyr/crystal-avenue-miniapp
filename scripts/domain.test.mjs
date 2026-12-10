@@ -42,7 +42,7 @@ test('симулятори не повертають команд реально
  assert.equal(normalizedPlate('АВ 0123 СХ'),'AB0123CX');
 });
 test('навігація містить окремі розділи для всіх ролей',()=>{
- assert.equal(nav.resident.length,15);assert.ok(nav.admin.includes('events'));assert.ok(nav.guard.includes('gate'));
+ assert.equal(nav.resident.length,15);assert.ok(nav.resident.includes('apartment'));assert.ok(nav.admin.includes('events'));assert.ok(nav.guard.includes('gate'));
  for(const views of Object.values(nav))assert.equal(new Set(views).size,views.length);
 });
 test('міграція зберігає старі дані й додає Щасливий Grand, світло та нові колекції',()=>{
@@ -67,4 +67,27 @@ test('QR на хвіртці пропускає один раз',()=>{
  const r=pass(),code=passCode(r);
  assert.ok(validatePass(code,[r]).match);
  assert.equal(validatePass(code,[{...r,status:'Використана'}]).message,'Перепустка неактивна: використана.');
+});
+const M=require('../src/members.ts');
+test('мешканці: один власник на квартиру, строки, реєстр покупців',()=>{
+ const d=initialData(),ms=d.members.filter(r=>r.complexId==='crystal');
+ for(const u of ['112','203','45'])assert.equal(ms.filter(m=>M.unitOf(m)===u&&M.roleOf(m)==='owner'&&m.status===M.STATUS.active).length,1);
+ assert.ok(ms.filter(m=>M.unitOf(m)==='112').length>=4,'у квартири багато мешканців');
+ const tenant=ms.find(m=>m.id==='m-203-t');assert.equal(M.effective(tenant),M.STATUS.ended,'прострочений орендар завершений');
+ const nanny=ms.find(m=>m.id==='m-112-s');assert.equal(M.effective(nanny),M.STATUS.active);
+ assert.ok(M.ownerConflict(ms,ms.find(m=>m.id==='m-45-dup')),'другий власник = конфлікт');
+ assert.ok(!M.ownerConflict(ms,ms.find(m=>m.id==='m-204-owner')));
+ assert.ok(M.buyerMatch('31','+380 50 123 45 67'));assert.equal(M.buyerMatch('31','+380501111111'),undefined);
+ assert.deepEqual(M.DEFAULT_PERMS.trusted,['keys']);assert.ok(!M.DEFAULT_PERMS.tenant.includes('vote'),'голос лише у власника');
+});
+test('міграція додає мешканців квартир і квартиру 204 до старих даних',()=>{
+ const old=initialData();delete old.members;old.units=old.units.filter(u=>!u.name.includes('204'));
+ const m=migrate(JSON.parse(JSON.stringify(old)));
+ assert.ok(m.members.length>5);assert.ok(m.units.some(u=>u.name==='Квартира 204'));
+ const again=migrate(JSON.parse(JSON.stringify(m)));assert.equal(again.units.length,m.units.length);
+});
+test('історія змін мешканця',()=>{
+ const d=initialData(),r=d.members.find(x=>x.id==='m-112-m');
+ const n=upsert(d,'members',{...r,status:'Підтверджено'});
+ assert.equal(n.members.find(x=>x.id===r.id).history.at(-1).text,'Статус: Підтверджено');
 });

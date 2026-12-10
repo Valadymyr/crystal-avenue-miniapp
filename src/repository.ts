@@ -12,7 +12,7 @@ export function makeRow(input:Pick<Row,'name'|'detail'|'status'|'complexId'> & {
 export function upsert(data:Data,k:Collection,row:Row):Data {
  const prev=data[k].find(r=>r.id===row.id);
  const updatedAt=new Date().toISOString();
- const next={...row,updatedAt,...(k==='tickets'?{history:[...(prev?.history??[]),{at:updatedAt,text:prev&&prev.status===row.status?'Деталі оновлено':'Статус: '+row.status}]}:{})};
+ const next={...row,updatedAt,...(k==='tickets'||k==='members'?{history:[...(prev?.history??[]),{at:updatedAt,text:prev&&prev.status===row.status?'Деталі оновлено':'Статус: '+row.status}]}:{})};
  return {...data,[k]:prev?data[k].map(r=>r.id===row.id?next:r):[next,...data[k]]};
 }
 export const passCode=(r:Row)=>'NB-DEMO:'+r.id;
@@ -30,6 +30,7 @@ export function migrate(stored:Partial<Data>):Data{
  const fresh=initialData();
  const data={...fresh,...stored} as Data;
  for(const k of Object.keys(collections) as Collection[])if(!Array.isArray(data[k]))data[k]=[];
+ if(!Array.isArray(stored.members)){const have=new Set(data.units.map(r=>r.id));data.units=[...data.units,...fresh.units.filter(r=>!have.has(r.id))]}
  data.votes=data.votes??{};
  data.power={...fresh.power,...(stored.power??{})};
  if(!data.complexes.some(r=>r.id==='grand')){

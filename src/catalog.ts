@@ -26,17 +26,18 @@ settings:['Налаштування','Settings','Назва параметра',
 parking:['Паркомісця','SquareParking','Номер місця','Рівень / призначення','Статус',['Зайняте','Вільне','Заброньоване','Пропонується в оренду','В оренді']],
 warranty:['Гарантійні звернення','ShieldCheck','Звернення','Опис дефекту','Статус',['Нове','Огляд призначено','Усунено']],
 reports:['Хід будівництва','HardHat','Етап або подія','Що зроблено','Статус',['Опубліковано','Чернетка']],
-payments:['Графік платежів','Wallet','Платіж','Сума та дата','Статус',['Очікує','Сплачено']]
+payments:['Графік платежів','Wallet','Платіж','Сума та дата','Статус',['Очікує','Сплачено']],
+members:['Мешканці квартир','Users','Ім’я','Квартира · роль','Статус',['Запрошено','Очікує підтвердження','Підтверджено','Призупинено','Доступ завершено','Відхилено']]
 } as const;
 export type Collection=keyof typeof collections;
-export type View=Collection|'home'|'call'|'concierge'|'analytics'|'guardAccess'|'gate'|'wicket'|'portfolio'|'power';
+export type View=Collection|'home'|'call'|'concierge'|'analytics'|'guardAccess'|'gate'|'wicket'|'portfolio'|'power'|'apartment'|'residents';
 export const nav:Record<Role,View[]> = {
-resident:['home','keys','call','cars','passes','tickets','bills','meters','news','docs','family','market','concierge','buyer','polls'],
-admin:['home','complexes','units','people','roles','keys','cars','parking','passes','tickets','bills','docs','news','devices','power','analytics','events','settings','meters','family','market','buyer','polls'],
-guard:['home','gate','wicket','traffic','passes','guardAccess','incidents','devices'],
+resident:['home','apartment','keys','call','cars','passes','tickets','bills','meters','news','docs','market','concierge','buyer','polls'],
+admin:['home','complexes','units','people','roles','keys','cars','parking','passes','tickets','bills','docs','news','devices','power','analytics','events','settings','meters','members','market','buyer','polls'],
+guard:['home','gate','wicket','residents','traffic','passes','guardAccess','incidents','devices'],
 developer:['home','portfolio','complexes','reports','payments','warranty','tickets','analytics','events']
 };
-export const special={home:['Огляд','LayoutDashboard'],call:['Відеодомофон','Video'],concierge:['ШІ-консьєрж','Sparkles'],analytics:['Аналітика','ChartNoAxesCombined'],guardAccess:['Двері та шлагбауми','DoorOpen'],gate:['Розпізнавання номерів','ScanLine'],wicket:['QR на хвіртці','QrCode'],portfolio:['Портфель ЖК','ChartNoAxesCombined'],power:['Світло й генератор','Zap']} as const;
+export const special={home:['Огляд','LayoutDashboard'],call:['Відеодомофон','Video'],concierge:['ШІ-консьєрж','Sparkles'],analytics:['Аналітика','ChartNoAxesCombined'],guardAccess:['Двері та шлагбауми','DoorOpen'],gate:['Розпізнавання номерів','ScanLine'],wicket:['QR на хвіртці','QrCode'],portfolio:['Портфель ЖК','ChartNoAxesCombined'],power:['Світло й генератор','Zap'],apartment:['Моя квартира','House'],residents:['Перевірка мешканця','Users']} as const;
 export type Row={id:string; complexId:string; name:string; detail:string; status:string; createdAt:string; updatedAt:string; expiresAt?:string; history?:{at:string;text:string}[]; meta?:Record<string,string>};
 export type Power={off:boolean;since:string};
 export type Data=Record<Collection,Row[]> & {votes:Record<string,'За'|'Проти'|'Утримуюсь'>;power:Record<string,Power>};

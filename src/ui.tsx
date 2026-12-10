@@ -1,8 +1,8 @@
 'use client';
 import {useEffect,useRef,type ReactNode} from 'react';
 import {Building2,X,Plus,Search,Pencil,Trash2} from 'lucide-react';
-import {Building,Users,ShieldCheck,KeyRound,CarFront,QrCode,Wrench,Wallet,Gauge,Bell,FolderClosed,ShoppingBag,House,Vote,Cpu,ScrollText,ListChecks,Siren,Settings,SquareParking,LayoutDashboard,Video,Sparkles,ChartNoAxesCombined,DoorOpen,ScanLine} from 'lucide-react';
-const icons={Building2,Building,Users,ShieldCheck,KeyRound,CarFront,QrCode,Wrench,Wallet,Gauge,Bell,FolderClosed,ShoppingBag,House,Vote,Cpu,ScrollText,ListChecks,Siren,Settings,SquareParking,LayoutDashboard,Video,Sparkles,ChartNoAxesCombined,DoorOpen,ScanLine};
+import {Building,Users,ShieldCheck,KeyRound,CarFront,QrCode,Wrench,Wallet,Gauge,Bell,FolderClosed,ShoppingBag,House,Vote,Cpu,ScrollText,ListChecks,Siren,Settings,SquareParking,LayoutDashboard,Video,Sparkles,ChartNoAxesCombined,DoorOpen,ScanLine,HardHat,Zap} from 'lucide-react';
+const icons={Building2,Building,Users,ShieldCheck,KeyRound,CarFront,QrCode,Wrench,Wallet,Gauge,Bell,FolderClosed,ShoppingBag,House,Vote,Cpu,ScrollText,ListChecks,Siren,Settings,SquareParking,LayoutDashboard,Video,Sparkles,ChartNoAxesCombined,DoorOpen,ScanLine,HardHat,Zap};
 import type {LucideIcon} from 'lucide-react';
 import {collections,special,type View,type Collection,type Row} from './catalog';
 export const titleOf=(v:View)=>v in collections?collections[v as Collection][0]:special[v as keyof typeof special][0];

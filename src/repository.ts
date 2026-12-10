@@ -1,9 +1,9 @@
-import {brand,type Data,type Row,type Collection} from './catalog';
-import {initialData} from './seed';
+import {brand,collections,type Data,type Row,type Collection} from './catalog';
+import {initialData,grandRows} from './seed';
 export interface Repository {load():Promise<Data>; save(data:Data):Promise<void>}
 const storageKey=brand.tenant+':smart:v1';
 export const mockApi:Repository = {
- async load(){ const raw=localStorage.getItem(storageKey); if(raw){try{return {...initialData(),...JSON.parse(raw)} as Data}catch{}} return initialData() },
+ async load(){ const raw=localStorage.getItem(storageKey); if(raw){try{return migrate(JSON.parse(raw))}catch{}} return initialData() },
  async save(data){localStorage.setItem(storageKey,JSON.stringify(data))}
 };
 export function makeRow(input:Pick<Row,'name'|'detail'|'status'|'complexId'> & {expiresAt?:string}):Row{
@@ -24,3 +24,17 @@ export function validatePass(value:string,rows:Row[],now=Date.now()){
  return {message:'Перепустка дійсна: '+match.name+'.',match};
 }
 export const normalizedPlate=(value:string)=>value.toUpperCase().replace(/[АВЕКМНОРСТХІ]/g,c=>'ABEKMHOPCTXI'['АВЕКМНОРСТХІ'.indexOf(c)]).replace(/[\s-]/g,'');
+
+/** Дані, збережені старішою версією демо, лишаються. Додаються нові колекції, стан світла та ЖК «Щасливий Grand», якщо його ще немає. */
+export function migrate(stored:Partial<Data>):Data{
+ const fresh=initialData();
+ const data={...fresh,...stored} as Data;
+ for(const k of Object.keys(collections) as Collection[])if(!Array.isArray(data[k]))data[k]=[];
+ data.votes=data.votes??{};
+ data.power={...fresh.power,...(stored.power??{})};
+ if(!data.complexes.some(r=>r.id==='grand')){
+  const g=grandRows();
+  for(const k of Object.keys(collections) as Collection[])data[k]=[...data[k],...g[k]];
+ }
+ return data;
+}

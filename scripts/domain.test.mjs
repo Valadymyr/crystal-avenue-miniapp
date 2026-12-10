@@ -8,9 +8,9 @@ require.extensions['.ts']=(module,file)=>{
  const output=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  module._compile(output,file);
 };
-const {makeRow,upsert,passCode,validatePass,normalizedPlate,mockApi}=require('../src/repository.ts');
+const {makeRow,upsert,passCode,validatePass,normalizedPlate,mockApi,migrate}=require('../src/repository.ts');
 const {initialData}=require('../src/seed.ts');
-const {nav}=require('../src/catalog.ts');
+const {nav,roles}=require('../src/catalog.ts');
 const {access,basIp,anpr}=require('../src/adapters.ts');
 const pass=()=>makeRow({name:'QA Demo',detail:'Тест',status:'Активна',complexId:'crystal',expiresAt:new Date(Date.now()+60000).toISOString()});
 test('перепустка дійсна, використана, прострочена або скасована',()=>{
@@ -44,4 +44,26 @@ test('симулятори не повертають команд реально
 test('навігація містить окремі розділи для всіх ролей',()=>{
  assert.equal(nav.resident.length,15);assert.ok(nav.admin.includes('events'));assert.ok(nav.guard.includes('gate'));
  for(const views of Object.values(nav))assert.equal(new Set(views).size,views.length);
+});
+test('міграція зберігає старі дані й додає Щасливий Grand, світло та нові колекції',()=>{
+ const old=initialData();const custom=makeRow({name:'Моя стара заявка',detail:'з попередньої версії',status:'Нова',complexId:'crystal'});
+ const stored={...old,tickets:[custom],complexes:old.complexes.filter(c=>c.id!=='grand')};
+ delete stored.power;delete stored.warranty;delete stored.reports;
+ const m=migrate(JSON.parse(JSON.stringify(stored)));
+ assert.ok(m.tickets.some(t=>t.id===custom.id));
+ assert.ok(m.complexes.some(c=>c.id==='grand'));
+ assert.equal(m.power.crystal.off,false);
+ assert.ok(Array.isArray(m.warranty)&&m.reports.some(r=>r.complexId==='grand'));
+ assert.equal(migrate(m).complexes.filter(c=>c.id==='grand').length,1);
+});
+test('реальні параметри ЖК і роль забудовника',()=>{
+ const d=initialData();
+ assert.equal(d.complexes.find(c=>c.id==='crystal').meta.units,'919');
+ assert.equal(d.complexes.find(c=>c.id==='grand').meta.units,'527');
+ assert.equal(roles.developer,'Забудовник');assert.ok(nav.developer.includes('portfolio'));assert.ok(nav.guard.includes('wicket'));
+});
+test('QR на хвіртці пропускає один раз',()=>{
+ const r=pass(),code=passCode(r);
+ assert.ok(validatePass(code,[r]).match);
+ assert.equal(validatePass(code,[{...r,status:'Використана'}]).message,'Перепустка неактивна: використана.');
 });

@@ -1,5 +1,5 @@
-export type Role = 'resident'|'admin'|'guard';
-export const roles={resident:'Мешканець',admin:'Адміністратор',guard:'Охорона'};
+export type Role = 'resident'|'admin'|'guard'|'developer';
+export const roles={resident:'Мешканець',admin:'Адміністратор',guard:'Охорона',developer:'Забудовник'};
 export const brand={name:'NovaBudova Smart',mark:'NB',theme:{ink:'#18191D',gold:'#D4B483',milk:'#F5F2ED'},tenant:'novabudova',defaultComplex:'crystal'};
 export const collections={
 complexes:['Житлові комплекси','Building2','Назва ЖК','Локація','Статус',['Пілот','Активний','Планується']],
@@ -9,7 +9,7 @@ roles:['Ролі та права доступу','ShieldCheck','Назва ро�
 keys:['Цифрові ключі','KeyRound','Точка доступу','Зона доступу','Статус',['Активний','Вимкнено']],
 cars:['Паркінг','CarFront','Номер авто','Паркомісце / модель','Статус',['Дозволено','Очікує','Заборонено']],
 passes:['Гостьові перепустки','QrCode','Назва перепустки','Деталі візиту','Статус',['Активна','Використана','Скасована']],
-tickets:['Сервісні заявки','Wrench','Тема заявки','Опис проблеми','Статус',['Нова','У роботі','Виконана']],
+tickets:['Сервісні заявки','Wrench','Тема заявки','Опис проблеми','Статус',['Нова','У роботі','Виконана','Закрита']],
 bills:['Комунальні платежі','Wallet','Назва нарахування','Сума, грн','Статус',['До сплати','Сплачено']],
 meters:['Показники лічильників','Gauge','Назва лічильника','Показник','Статус',['Подано','Прийнято']],
 news:['Новини та сповіщення','Bell','Заголовок','Текст повідомлення','Статус',['Опубліковано','Чернетка']],
@@ -23,15 +23,20 @@ events:['Журнал подій','ScrollText','Назва події','Дета
 traffic:['Журнал в’їздів та виїздів','ListChecks','Номер авто','Напрямок / примітка','Статус',['Дозволено','Потрібна перевірка']],
 incidents:['Інциденти','Siren','Назва інциденту','Опис ситуації','Статус',['Новий','У роботі','Закритий']],
 settings:['Налаштування','Settings','Назва параметра','Значення','Статус',['Увімкнено','Вимкнено']],
-parking:['Паркомісця','SquareParking','Номер місця','Рівень / призначення','Статус',['Зайняте','Вільне','Заброньоване']]
+parking:['Паркомісця','SquareParking','Номер місця','Рівень / призначення','Статус',['Зайняте','Вільне','Заброньоване','Пропонується в оренду','В оренді']],
+warranty:['Гарантійні звернення','ShieldCheck','Звернення','Опис дефекту','Статус',['Нове','Огляд призначено','Усунено']],
+reports:['Хід будівництва','HardHat','Етап або подія','Що зроблено','Статус',['Опубліковано','Чернетка']],
+payments:['Графік платежів','Wallet','Платіж','Сума та дата','Статус',['Очікує','Сплачено']]
 } as const;
 export type Collection=keyof typeof collections;
-export type View=Collection|'home'|'call'|'concierge'|'analytics'|'guardAccess'|'gate';
+export type View=Collection|'home'|'call'|'concierge'|'analytics'|'guardAccess'|'gate'|'wicket'|'portfolio'|'power';
 export const nav:Record<Role,View[]> = {
 resident:['home','keys','call','cars','passes','tickets','bills','meters','news','docs','family','market','concierge','buyer','polls'],
-admin:['home','complexes','units','people','roles','keys','cars','parking','passes','tickets','bills','docs','news','devices','analytics','events','settings','meters','family','market','buyer','polls'],
-guard:['home','gate','traffic','passes','guardAccess','incidents','devices']
+admin:['home','complexes','units','people','roles','keys','cars','parking','passes','tickets','bills','docs','news','devices','power','analytics','events','settings','meters','family','market','buyer','polls'],
+guard:['home','gate','wicket','traffic','passes','guardAccess','incidents','devices'],
+developer:['home','portfolio','complexes','reports','payments','warranty','tickets','analytics','events']
 };
-export const special={home:['Огляд','LayoutDashboard'],call:['Відеодомофон','Video'],concierge:['ШІ-консьєрж','Sparkles'],analytics:['Аналітика','ChartNoAxesCombined'],guardAccess:['Двері та шлагбауми','DoorOpen'],gate:['Розпізнавання номерів','ScanLine']} as const;
-export type Row={id:string; complexId:string; name:string; detail:string; status:string; createdAt:string; updatedAt:string; expiresAt?:string; history?:{at:string;text:string}[]};
-export type Data=Record<Collection,Row[]> & {votes:Record<string,'За'|'Проти'|'Утримуюсь'>};
+export const special={home:['Огляд','LayoutDashboard'],call:['Відеодомофон','Video'],concierge:['ШІ-консьєрж','Sparkles'],analytics:['Аналітика','ChartNoAxesCombined'],guardAccess:['Двері та шлагбауми','DoorOpen'],gate:['Розпізнавання номерів','ScanLine'],wicket:['QR на хвіртці','QrCode'],portfolio:['Портфель ЖК','ChartNoAxesCombined'],power:['Світло й генератор','Zap']} as const;
+export type Row={id:string; complexId:string; name:string; detail:string; status:string; createdAt:string; updatedAt:string; expiresAt?:string; history?:{at:string;text:string}[]; meta?:Record<string,string>};
+export type Power={off:boolean;since:string};
+export type Data=Record<Collection,Row[]> & {votes:Record<string,'За'|'Проти'|'Утримуюсь'>;power:Record<string,Power>};

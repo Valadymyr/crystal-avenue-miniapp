@@ -47,7 +47,7 @@ export default function Smart(){
  let alive=true;
  mockApi.load().then(d=>{if(alive){dataRef.current=d;setData(d);try{const pref=JSON.parse(localStorage.getItem(brand.tenant+':view')??'{}');if(pref.role in roles)setRole(pref.role);if(typeof pref.complex==='string'&&d.complexes.some(r=>r.id===pref.complex))setComplex(pref.complex);if(pref.role in roles&&nav[pref.role as Role].includes(pref.view))setView(pref.view)}catch{}
  }}).catch(()=>{if(alive){const d=initialData();dataRef.current=d;setData(d);setToast('Сховище браузера недоступне. Зміни можуть не зберегтися.')}});
- if(process.env.NODE_ENV==='production'&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
+ if(process.env.NODE_ENV==='production'&&'serviceWorker' in navigator)navigator.serviceWorker.register((process.env.NEXT_PUBLIC_BASE_PATH||'')+'/sw.js',{updateViaCache:'none'}).catch(()=>{});
  return()=>{alive=false};
  },[]);
  useEffect(()=>{if(!data)return;try{localStorage.setItem(brand.tenant+':view',JSON.stringify({role,complex,view}))}catch{}},[data,role,complex,view]);

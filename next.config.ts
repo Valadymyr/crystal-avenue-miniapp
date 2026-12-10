@@ -1,3 +1,3 @@
 import type {NextConfig} from 'next';
-const config: NextConfig = {output:'export', trailingSlash:true, devIndicators:false, experimental:{cpus:2}};
+const config: NextConfig = {output:'export', basePath:process.env.NEXT_PUBLIC_BASE_PATH||'', trailingSlash:true, devIndicators:false, experimental:{cpus:2}};
 export default config;

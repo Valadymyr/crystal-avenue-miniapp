@@ -172,3 +172,6 @@ footer span{color:var(--gold)}
 .stars{display:inline-flex;gap:2px}
 .stars .icon-button{width:34px;height:34px}
 .who{color:#5d554b;font-weight:600}
+.tbl .status{white-space:nowrap}
+progress{accent-color:var(--gold)}
+.history .photo{height:84px}

@@ -31,7 +31,7 @@ export function Portfolio({data,open}:{data:Data;open:(id:string)=>void}){
  const total=rows.reduce((a,r)=>a+(Number(r.units)||0),0);
  return <section className="soft op"><h2>Усі ЖК забудовника</h2><p>{rows.length} комплекси в системі · {total} квартир за даними забудовника. Інші показники демонстраційні.</p>
  <div className="table-wrap"><table className="tbl"><thead><tr><th>ЖК</th><th className="n">Квартир</th><th className="n">Людей у системі</th><th className="n">Заявки</th><th className="n">Прострочено</th><th className="n">Гарантія</th><th>Світло</th><th></th></tr></thead><tbody>
- {rows.map(r=><tr key={r.c.id}><td><strong>{r.c.name}</strong><small>{r.c.detail}</small></td><td className="n">{r.units}</td><td className="n">{r.people}</td><td className="n">{r.open}</td><td className="n">{r.late?<span className="status bad">{r.late}</span>:0}</td><td className="n">{r.warranty}</td><td>{r.power?<span className="status bad">Генератор</span>:<span className="status">Є</span>}</td><td><button className="small-action" onClick={()=>open(r.c.id)}>Відкрити</button></td></tr>)}
+ {rows.map(r=><tr key={r.c.id}><td><strong>{r.c.name}</strong><small>{r.c.detail}</small></td><td className="n">{r.units}</td><td className="n">{r.people}</td><td className="n">{r.open}</td><td className="n">{r.late?<span className="status bad">{r.late}</span>:0}</td><td className="n">{r.warranty}</td><td>{r.power?<span className="status bad">Генератор</span>:<span className="status">Основне</span>}</td><td><button className="small-action" onClick={()=>open(r.c.id)}>Відкрити</button></td></tr>)}
  </tbody></table></div></section>;
 }
 

@@ -34,7 +34,7 @@ export function migrate(stored:Partial<Data>):Data{
  data.power={...fresh.power,...(stored.power??{})};
  if(!data.complexes.some(r=>r.id==='grand')){
   const g=grandRows();
-  for(const k of Object.keys(collections) as Collection[])data[k]=[...data[k],...g[k]];
+  for(const k of Object.keys(collections) as Collection[]){const have=new Set(data[k].map(r=>r.id));data[k]=[...data[k],...g[k].filter(r=>!have.has(r.id))]}
  }
  return data;
 }

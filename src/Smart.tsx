@@ -86,7 +86,7 @@ export default function Smart(){
  const ticket=(r:Row,status:string,meta:Record<string,string>,note:string)=>save('tickets',{...r,status,meta:{...r.meta,...meta}},note);
  const spot=rows('parking').find(r=>r.id==='park-087');
  const offerSpot=()=>spot&&save('parking',{...spot,status:'Пропонується в оренду'},'Місце виставлено для сусідів');
- const rentSpot=()=>{if(!spot)return;update(d=>{let n=upsert(d,'parking',{...spot,status:'В оренді',meta:{renter:'AE 5550 OO, кв. 203',till:'неділі 20:00'}});n=upsert(n,'cars',makeRow({complexId:complex,name:'AE 5550 OO',detail:'Оренда '+spot.name+' до неділі · кв. 203',status:'Дозволено'}));return event(n,'Оренда паркомісця',spot.name+' · AE 5550 OO до неділі')});setToast('Сусід орендував місце, охорона отримала номер')};
+ const rentSpot=()=>{if(!spot)return;update(d=>{let n=upsert(d,'parking',{...spot,status:'В оренді',meta:{renter:'KA 3030 EK, кв. 203',till:'неділі 20:00'}});n=upsert(n,'cars',makeRow({complexId:complex,name:'KA 3030 EK',detail:'Оренда '+spot.name+' до неділі · кв. 203',status:'Дозволено'}));return event(n,'Оренда паркомісця',spot.name+' · KA 3030 EK до неділі')});setToast('Сусід орендував місце, охорона отримала номер')};
  const download=(r:Row)=>{
  const url=URL.createObjectURL(new Blob([r.name+'\n\n'+r.detail+'\n\nДЕМО · '+context],{type:'text/plain;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download=r.name.replace(/[^\p{L}\p{N} _-]/gu,'')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);

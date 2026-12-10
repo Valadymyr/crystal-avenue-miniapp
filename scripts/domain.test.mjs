@@ -55,6 +55,7 @@ test('міграція зберігає старі дані й додає Щас
  assert.equal(m.power.crystal.off,false);
  assert.ok(Array.isArray(m.warranty)&&m.reports.some(r=>r.complexId==='grand'));
  assert.equal(migrate(m).complexes.filter(c=>c.id==='grand').length,1);
+ const ids=m.reports.map(r=>r.id);assert.equal(new Set(ids).size,ids.length);
 });
 test('реальні параметри ЖК і роль забудовника',()=>{
  const d=initialData();
